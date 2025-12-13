@@ -1,155 +1,210 @@
-import React, { useState } from 'react';
-import { useAuth } from './AuthContext';
+import React, { useState, useEffect, useContext } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import Swal from 'sweetalert2';
 
-const UserProfile = () => {
-  const { user, updateUser } = useAuth();
-  const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState({
-    nombre: user?.nombre || '',
-    email: user?.email || '',
-    telefono: user?.telefono || '',
-  });
+// SERVICIOS Y CONTEXTO
+import api from './services/api'; // Tu conexión con Axios
+import { AuthContext } from './context/AuthContext'; // Tu cerebro de seguridad
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
-  };
+// COMPONENTES
+import EventDirectory from './components/movies/EventDirectory';
+import Home from './components/common/Home';
+import Navigation from './components/common/Navigation';
+import Footer from './components/common/Footer';
+import RegistrationForm from './components/auth/RegistrationForm.jsx';
+import Login from './components/auth/Login';
+import Cart from './components/common/Cart';
+import CheckoutModal from './components/common/CheckoutModal';
+import UserProfile from './components/common/UserProfile'; // Importación del nuevo componente de Perfil
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    updateUser(formData);
-    setIsEditing(false);
-    alert('Perfil actualizado exitosamente');
-  };
+function App() {
+    // 1. Accedemos al usuario global desde el Contexto
+    const { user } = useContext(AuthContext);
 
-  return (
-    <div className="container py-5">
-      <div className="row justify-content-center">
-        <div className="col-md-8 col-lg-6">
-          <div className="card shadow-lg border-0">
-            <div className="card-header bg-primary text-white text-center py-4">
-              <div className="mb-3">
-                <i className="bi bi-person-circle" style={{ fontSize: '4rem' }}></i>
-              </div>
-              <h2 className="mb-0">Mi Perfil</h2>
-            </div>
-            
-            <div className="card-body p-4">
-              {!isEditing ? (
-                <div className="profile-info">
-                  <div className="mb-4">
-                    <div className="d-flex align-items-center mb-3 pb-3 border-bottom">
-                      <i className="bi bi-person-fill text-primary me-3" style={{ fontSize: '1.5rem' }}></i>
-                      <div>
-                        <small className="text-muted d-block">Nombre</small>
-                        <strong className="fs-5">{user?.nombre}</strong>
-                      </div>
-                    </div>
+    // 2. Estado para los eventos que vienen de la Base de Datos
+    const [events, setEvents] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-                    <div className="d-flex align-items-center mb-3 pb-3 border-bottom">
-                      <i className="bi bi-envelope-fill text-primary me-3" style={{ fontSize: '1.5rem' }}></i>
-                      <div>
-                        <small className="text-muted d-block">Email</small>
-                        <strong className="fs-5">{user?.email}</strong>
-                      </div>
-                    </div>
+    // Estados del Carrito
+    const [cartItems, setCartItems] = useState([]);
+    const [showCheckoutModal, setShowCheckoutModal] = useState(false);
 
-                    <div className="d-flex align-items-center mb-3">
-                      <i className="bi bi-telephone-fill text-primary me-3" style={{ fontSize: '1.5rem' }}></i>
-                      <div>
-                        <small className="text-muted d-block">Teléfono</small>
-                        <strong className="fs-5">{user?.telefono}</strong>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="d-grid gap-2">
-                    <button 
-                      onClick={() => setIsEditing(true)}
-                      className="btn btn-primary btn-lg"
-                    >
-                      <i className="bi bi-pencil-fill me-2"></i>
-                      Editar Perfil
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="profile-form">
-                  <div className="mb-4">
-                    <label htmlFor="nombre" className="form-label">
-                      <i className="bi bi-person-fill me-2"></i>Nombre
-                    </label>
-                    <input
-                      type="text"
-                      className="form-control form-control-lg"
-                      id="nombre"
-                      name="nombre"
-                      value={formData.nombre}
-                      onChange={handleChange}
-                      required
+    // 3. EFECTO: Cargar eventos desde el Backend al iniciar
+    useEffect(() => {
+        const fetchEvents = async () => {
+            try {
+                const response = await api.get('/eventos');
+                const dataBackend = response.data;
+
+                // ADAPTADOR: Transformamos los datos del Backend (Español) 
+                const mappedEvents = dataBackend.map(evento => ({
+                    id: evento.id,
+                    title: evento.titulo,          // Backend: titulo -> Frontend: title
+                    description: evento.description,
+                    price: evento.precio,          // Backend: precio -> Frontend: price
+                    category: evento.categoria,
+                    stock: evento.stock,
+                    date: evento.fechaEvento,
+                    location: evento.ubicacion,
+                    image: getImageByCategory(evento.categoria),
+                    interested: `${(Math.random() * 50).toFixed(1)}K` // Simulación de "interesados"
+                }));
+
+                setEvents(mappedEvents);
+            } catch (error) {
+                console.error("Error cargando eventos:", error);
+                Swal.fire("Error", "No se pudieron cargar los eventos desde el servidor.", "error");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchEvents();
+    }, []);
+
+    // Helper para imágenes por defecto
+    const getImageByCategory = (categoria) => {
+        switch(categoria) {
+            case 'CONCIERTO': return "https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?auto=format&fit=crop&q=80&w=1000";
+            case 'DEPORTES': return "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&q=80&w=1000";
+            case 'TEATRO': return "https://gam.cl/media/images/La_Pergola_-_Ensayo_General-6.max-1200x900.jpg";
+            case 'STAND_UP': return "https://images.unsplash.com/photo-1585699324551-f6c309eedeca?auto=format&fit=crop&q=80&w=1000";
+            default: return "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&q=80&w=1000";
+        }
+    };
+
+    // --- LÓGICA DEL CARRITO (Se mantiene intacta) ---
+    const handleAddToCart = (eventToAdd) => {
+        setCartItems(prevItems => {
+            const existingItem = prevItems.find(item => item.id === eventToAdd.id);
+            if (existingItem) {
+                return prevItems.map(item =>
+                    item.id === eventToAdd.id ? { ...item, quantity: item.quantity + 1 } : item
+                );
+            } else {
+                return [...prevItems, { ...eventToAdd, quantity: 1 }];
+            }
+        });
+        Swal.fire({
+            icon: 'success',
+            title: 'Agregado',
+            text: `${eventToAdd.title} se agregó al carrito`,
+            timer: 1500,
+            showConfirmButton: false
+        });
+    };
+
+    const handleUpdateQuantity = (eventId, newQuantity) => {
+        setCartItems(prevItems =>
+            prevItems.map(item => item.id === eventId ? { ...item, quantity: newQuantity } : item)
+        );
+    };
+
+    const handleRemoveFromCart = (eventIdToRemove) => {
+        Swal.fire({
+            title: '¿Estás seguro?',
+            text: "El evento se eliminará de tu carrito.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            confirmButtonText: 'Sí, eliminar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                setCartItems(prevItems => prevItems.filter(item => item.id !== eventIdToRemove));
+                Swal.fire('¡Eliminado!', 'El evento ha sido eliminado.', 'success');
+            }
+        });
+    };
+
+    const handleCheckout = () => {
+        // VALIDACIÓN IMPORTANTE: Solo usuarios logueados pueden comprar
+        if (!user) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Inicia Sesión',
+                text: 'Debes estar registrado para finalizar la compra.'
+            });
+            return;
+        }
+
+        if (cartItems.length === 0) {
+            Swal.fire('Carrito vacío', 'Agrega eventos antes de finalizar.', 'warning');
+            return;
+        }
+        setShowCheckoutModal(true);
+    };
+
+    const handleConfirmPurchase = async (paymentMethod) => {
+        // Lógica de simulación de compra
+        const subtotal = cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
+        const serviceFee = Math.round(subtotal * 0.05);
+        const finalTotal = subtotal + serviceFee;
+
+        setShowCheckoutModal(false);
+        setCartItems([]);
+
+        Swal.fire({
+            title: '¡Compra exitosa!',
+            html: `<p>Total pagado: ${new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(finalTotal)}</p>`,
+            icon: 'success'
+        });
+    };
+
+    const calculateTotal = () => {
+        const subtotal = cartItems.reduce((total, item) => total + (item.price * item.quantity), 0);
+        const serviceFee = Math.round(subtotal * 0.05);
+        return subtotal + serviceFee;
+    };
+
+    if (loading) {
+        return <div className="text-center mt-5"><h2>Cargando eventos...</h2></div>;
+    }
+
+    return (
+        <Router>
+            <div className="Ticketera">
+                {/* La navegación lee el estado de usuario directamente del Contexto */}
+                <Navigation cartItemCount={cartItems.length} /> 
+                
+                <main style={{ minHeight: '80vh' }}>
+                    <Routes>
+                        <Route path="/" element={<Home isLoggedIn={!!user} events={events.slice(0, 4)} />} />
+                        <Route path="/eventos" element={<EventDirectory events={events} onAddToCart={handleAddToCart} />} />
+                        
+                        {/* Rutas de Autenticación */}
+                        <Route path="/registro" element={!user ? <RegistrationForm /> : <Navigate to="/" />} />
+                        <Route path="/login" element={!user ? <Login /> : <Navigate to="/" />} />
+                        
+                        {/* RUTA DE PERFIL PROTEGIDA */}
+                        <Route 
+                            path="/perfil" 
+                            element={user ? <UserProfile /> : <Navigate to="/login" />}
+                        />
+                        
+                        <Route path="/carrito" element={
+                            <Cart 
+                                cartItems={cartItems}
+                                onRemoveFromCart={handleRemoveFromCart} 
+                                onCheckout={handleCheckout} 
+                                onUpdateQuantity={handleUpdateQuantity} 
+                            />
+                        } />
+                    </Routes>
+                </main>
+                
+                <Footer />
+                
+                {showCheckoutModal && (
+                    <CheckoutModal
+                        cartItems={cartItems}
+                        total={calculateTotal()}
+                        onClose={() => setShowCheckoutModal(false)}
+                        onConfirmPurchase={handleConfirmPurchase}
                     />
-                  </div>
-                  
-                  <div className="mb-4">
-                    <label htmlFor="email" className="form-label">
-                      <i className="bi bi-envelope-fill me-2"></i>Email
-                    </label>
-                    <input
-                      type="email"
-                      className="form-control form-control-lg"
-                      id="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-                  
-                  <div className="mb-4">
-                    <label htmlFor="telefono" className="form-label">
-                      <i className="bi bi-telephone-fill me-2"></i>Teléfono
-                    </label>
-                    <input
-                      type="tel"
-                      className="form-control form-control-lg"
-                      id="telefono"
-                      name="telefono"
-                      value={formData.telefono}
-                      onChange={handleChange}
-                    />
-                  </div>
-                  
-                  <div className="d-grid gap-2">
-                    <button type="submit" className="btn btn-success btn-lg">
-                      <i className="bi bi-check-circle-fill me-2"></i>
-                      Guardar Cambios
-                    </button>
-                    <button 
-                      type="button" 
-                      onClick={() => setIsEditing(false)}
-                      className="btn btn-outline-secondary btn-lg"
-                    >
-                      <i className="bi bi-x-circle-fill me-2"></i>
-                      Cancelar
-                    </button>
-                  </div>
-                </form>
-              )}
+                )}
             </div>
+        </Router>
+    );
+}
 
-            <div className="card-footer bg-light text-center py-3">
-              <small className="text-muted">
-                <i className="bi bi-shield-check me-2"></i>
-                Tus datos están protegidos y seguros
-              </small>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default UserProfile;
+export default App;

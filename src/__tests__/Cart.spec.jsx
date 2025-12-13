@@ -1,4 +1,4 @@
-// Importaciones
+// importaciones
 import React from 'react';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -22,7 +22,11 @@ describe('Cart Component', () => {
     container = null;
   });
 
-  const renderCart = (cartItems = [], onRemoveFromCart = () => {}, onCheckout = () => {}) => {
+  const renderCart = (
+    cartItems = [],
+    onRemoveFromCart = () => {},
+    onCheckout = () => {}
+  ) => {
     act(() => {
       createRoot(container).render(
         <Cart
@@ -34,10 +38,8 @@ describe('Cart Component', () => {
     });
   };
 
-  // PRUEBA 1: Renderizado sin productos
-  
-
-  it('debe llamar a la función onRemoveFromCart con el ID correcto', () => {
+  // renderizado sin productos
+  it('debe llamar a la funcion onRemoveFromCart con el id correcto', () => {
     const mockRemoveFunction = jasmine.createSpy('onRemoveFromCart');
     const mockItems = [
       { id: 1, title: 'Entrada Festival Indie', price: 10000, quantity: 1 },
@@ -50,7 +52,7 @@ describe('Cart Component', () => {
     expect(texto).toContain('Concierto de Jazz');
   });
 
-  // PRUEBA 2: Cálculo del total
+  // calculo del total
   it('calcula correctamente el total de precios', () => {
     const mockItems = [
       { id: 1, title: 'Entrada Festival Indie', price: 10000, quantity: 1 },
@@ -61,8 +63,8 @@ describe('Cart Component', () => {
     expect(texto).toMatch(/18000|18 000/);
   });
 
-  // PRUEBA 3: Botón para vaciar el carrito
-  it('llama a la función de remover cuando se hace click en el botón eliminar', () => {
+  // eliminacion de elementos del carrito
+  it('llama a la funcion de remover cuando se hace click en el boton eliminar', () => {
     const mockRemove = jasmine.createSpy('onRemoveFromCart');
     const mockItems = [{ id: 1, title: 'Test', price: 1000, quantity: 1 }];
     
@@ -76,14 +78,19 @@ describe('Cart Component', () => {
     boton && boton.click();
     expect(mockRemove).toHaveBeenCalled();
   });
-  // PRUEBA 4: onCheckout se ejecuta al presionar el botón "Finalizar Compra"
-  it('llama a la función onCheckout cuando se hace click en "Finalizar Compra"', () => {
+
+  // ejecucion del checkout
+  it('llama a la funcion onCheckout cuando se hace click en finalizar compra', () => {
     const mockCheckout = jasmine.createSpy('onCheckout');
     const mockItems = [{ id: 1, title: 'Evento Test', price: 10000, quantity: 2 }];
     
     act(() => {
       createRoot(container).render(
-        <Cart cartItems={mockItems} onCheckout={mockCheckout} onRemoveFromCart={() => {}} />
+        <Cart
+          cartItems={mockItems}
+          onCheckout={mockCheckout}
+          onRemoveFromCart={() => {}}
+        />
       );
     });
 
@@ -93,8 +100,8 @@ describe('Cart Component', () => {
     expect(mockCheckout).toHaveBeenCalled();
   });
 
-  // PRUEBA 5: función formatPrice devuelve formato CLP
-  it('formatea correctamente los precios con el formato chileno CLP', () => {
+  // formato de precios clp
+  it('formatea correctamente los precios con el formato chileno clp', () => {
     const testValue = 5000;
     const formatted = new Intl.NumberFormat('es-CL', {
       style: 'currency',
@@ -105,34 +112,42 @@ describe('Cart Component', () => {
     expect(formatted).toBe('$5.000');
   });
 
-  // PRUEBA 6: Renderiza correctamente el total cuando hay múltiples productos
+  // calculo total con multiples productos
   it('muestra correctamente el total de varios productos', () => {
     const mockItems = [
       { id: 1, title: 'Evento A', price: 10000, quantity: 2 },
       { id: 2, title: 'Evento B', price: 5000, quantity: 1 },
     ];
+
     act(() => {
       createRoot(container).render(
-        <Cart 
-        cartItems={mockItems}
-        onRemoveFromCart={() => {}}
-        onCheckout={() => {}} />
+        <Cart
+          cartItems={mockItems}
+          onRemoveFromCart={() => {}}
+          onCheckout={() => {}}
+        />
       );
     });
+
     const totalEl = container.querySelector('strong:last-child');
-    console.log('Texto del total renderizado: ', totalEl.textContent);
+    console.log('texto del total renderizado:', totalEl.textContent);
     expect(totalEl.textContent).toContain('$25.000');
   });
-    // PRUEBA 7: Renderiza correctamente el mensaje de carrito vacío
-  it('muestra alerta de carrito vacío cuando no hay productos', () => {
+
+  // mensaje de carrito vacio
+  it('muestra alerta de carrito vacio cuando no hay productos', () => {
     act(() => {
       createRoot(container).render(
-        <Cart cartItems={[]} onRemoveFromCart={() => {}} onCheckout={() => {}} />
+        <Cart
+          cartItems={[]}
+          onRemoveFromCart={() => {}}
+          onCheckout={() => {}}
+        />
       );
     });
 
     const alerta = container.querySelector('.alert-info');
-    console.log('Texto de alerta:', alerta.textContent);
+    console.log('texto de alerta:', alerta.textContent);
     expect(alerta).not.toBeNull();
     expect(alerta.textContent.toLowerCase()).toContain('carrito');
   });

@@ -1,155 +1,63 @@
-import React, { useState } from 'react';
-import { useAuth } from './AuthContext';
+import React, { createContext, useState, useEffect } from 'react';
 
-const UserProfile = () => {
-  const { user, updateUser } = useAuth();
-  const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState({
-    nombre: user?.nombre || '',
-    email: user?.email || '',
-    telefono: user?.telefono || '',
-  });
+export const AuthContext = createContext();
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
+  const [role, setRole] = useState(null);
+
+  // AL CARGAR LA PÁGINA: Revisar si hay un token guardado (Persistencia)
+  useEffect(() => {
+    const storedToken = localStorage.getItem('token');
+    const storedUser = localStorage.getItem('user');
+    const storedRole = localStorage.getItem('role');
+
+    // Validación CRÍTICA: Nos aseguramos que exista y que NO sea la cadena "undefined"
+    if (storedToken && storedUser && storedUser !== "undefined") {
+      try {
+        setToken(storedToken);
+        // Intentamos parsear SÓLO si es un JSON válido
+        setUser(JSON.parse(storedUser)); 
+        setRole(storedRole);
+      } catch (e) {
+        // Si falla el parseo (JSON corrupto), borramos los datos
+        console.error("Error al parsear el usuario del localStorage. Limpiando datos.", e);
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        localStorage.removeItem('role');
+      }
+    }
+  }, []);
+
+  // FUNCIÓN LOGIN: Guardar datos que vienen del Backend
+  const login = (userData, newToken, newRole) => {
+    localStorage.setItem('token', newToken);
+    localStorage.setItem('user', JSON.stringify(userData)); // Guardamos el OBJETO como texto
+    localStorage.setItem('role', newRole);
+
+    setToken(newToken);
+    setUser(userData);
+    setRole(newRole);
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    updateUser(formData);
-    setIsEditing(false);
-    alert('Perfil actualizado exitosamente');
+  // FUNCIÓN LOGOUT: Limpiar todo
+  const logout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('role');
+    
+    setToken(null);
+    setUser(null);
+    setRole(null);
+    
+    // Opcional: Redirigir al home
+    window.location.href = '/';
   };
 
   return (
-    <div className="container py-5">
-      <div className="row justify-content-center">
-        <div className="col-md-8 col-lg-6">
-          <div className="card shadow-lg border-0">
-            <div className="card-header bg-primary text-white text-center py-4">
-              <div className="mb-3">
-                <i className="bi bi-person-circle" style={{ fontSize: '4rem' }}></i>
-              </div>
-              <h2 className="mb-0">Mi Perfil</h2>
-            </div>
-            
-            <div className="card-body p-4">
-              {!isEditing ? (
-                <div className="profile-info">
-                  <div className="mb-4">
-                    <div className="d-flex align-items-center mb-3 pb-3 border-bottom">
-                      <i className="bi bi-person-fill text-primary me-3" style={{ fontSize: '1.5rem' }}></i>
-                      <div>
-                        <small className="text-muted d-block">Nombre</small>
-                        <strong className="fs-5">{user?.nombre}</strong>
-                      </div>
-                    </div>
-
-                    <div className="d-flex align-items-center mb-3 pb-3 border-bottom">
-                      <i className="bi bi-envelope-fill text-primary me-3" style={{ fontSize: '1.5rem' }}></i>
-                      <div>
-                        <small className="text-muted d-block">Email</small>
-                        <strong className="fs-5">{user?.email}</strong>
-                      </div>
-                    </div>
-
-                    <div className="d-flex align-items-center mb-3">
-                      <i className="bi bi-telephone-fill text-primary me-3" style={{ fontSize: '1.5rem' }}></i>
-                      <div>
-                        <small className="text-muted d-block">Teléfono</small>
-                        <strong className="fs-5">{user?.telefono}</strong>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="d-grid gap-2">
-                    <button 
-                      onClick={() => setIsEditing(true)}
-                      className="btn btn-primary btn-lg"
-                    >
-                      <i className="bi bi-pencil-fill me-2"></i>
-                      Editar Perfil
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="profile-form">
-                  <div className="mb-4">
-                    <label htmlFor="nombre" className="form-label">
-                      <i className="bi bi-person-fill me-2"></i>Nombre
-                    </label>
-                    <input
-                      type="text"
-                      className="form-control form-control-lg"
-                      id="nombre"
-                      name="nombre"
-                      value={formData.nombre}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-                  
-                  <div className="mb-4">
-                    <label htmlFor="email" className="form-label">
-                      <i className="bi bi-envelope-fill me-2"></i>Email
-                    </label>
-                    <input
-                      type="email"
-                      className="form-control form-control-lg"
-                      id="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-                  
-                  <div className="mb-4">
-                    <label htmlFor="telefono" className="form-label">
-                      <i className="bi bi-telephone-fill me-2"></i>Teléfono
-                    </label>
-                    <input
-                      type="tel"
-                      className="form-control form-control-lg"
-                      id="telefono"
-                      name="telefono"
-                      value={formData.telefono}
-                      onChange={handleChange}
-                    />
-                  </div>
-                  
-                  <div className="d-grid gap-2">
-                    <button type="submit" className="btn btn-success btn-lg">
-                      <i className="bi bi-check-circle-fill me-2"></i>
-                      Guardar Cambios
-                    </button>
-                    <button 
-                      type="button" 
-                      onClick={() => setIsEditing(false)}
-                      className="btn btn-outline-secondary btn-lg"
-                    >
-                      <i className="bi bi-x-circle-fill me-2"></i>
-                      Cancelar
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-
-            <div className="card-footer bg-light text-center py-3">
-              <small className="text-muted">
-                <i className="bi bi-shield-check me-2"></i>
-                Tus datos están protegidos y seguros
-              </small>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <AuthContext.Provider value={{ user, token, role, login, logout }}>
+      {children}
+    </AuthContext.Provider>
   );
 };
-
-export default UserProfile;

@@ -1,155 +1,123 @@
-import React, { useState } from 'react';
-import { useAuth } from './AuthContext';
+import React from 'react';
+import { Link } from 'react-router-dom';
 
-const UserProfile = () => {
-  const { user, updateUser } = useAuth();
-  const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState({
-    nombre: user?.nombre || '',
-    email: user?.email || '',
-    telefono: user?.telefono || '',
-  });
+const Home = ({ events, isLoggedIn }) => {
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
-  };
+    return (
+        <div className="container py-5">
+            <div className="row justify-content-center">
+                <div className="col-md-8 text-center">
+                    <h1 className="display-6 mb-3">Bienvenid@ a Eventia</h1>
+                    <img
+                        src="/Eventia.png"
+                        alt="Eventia Logo"
+                        className="img-fluid d-block mx-auto mb-0"
+                        style={{ height: 'auto' }}
+                    />
+                    <p className="lead mt-0 mb-4">
+                        Tu destino para encontrar los mejores eventos independientes y mainstream.
+                        Desde conciertos hasta obras de teatro, todo en un solo lugar.
+                    </p>
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    updateUser(formData);
-    setIsEditing(false);
-    alert('Perfil actualizado exitosamente');
-  };
-
-  return (
-    <div className="container py-5">
-      <div className="row justify-content-center">
-        <div className="col-md-8 col-lg-6">
-          <div className="card shadow-lg border-0">
-            <div className="card-header bg-primary text-white text-center py-4">
-              <div className="mb-3">
-                <i className="bi bi-person-circle" style={{ fontSize: '4rem' }}></i>
-              </div>
-              <h2 className="mb-0">Mi Perfil</h2>
-            </div>
-            
-            <div className="card-body p-4">
-              {!isEditing ? (
-                <div className="profile-info">
-                  <div className="mb-4">
-                    <div className="d-flex align-items-center mb-3 pb-3 border-bottom">
-                      <i className="bi bi-person-fill text-primary me-3" style={{ fontSize: '1.5rem' }}></i>
-                      <div>
-                        <small className="text-muted d-block">Nombre</small>
-                        <strong className="fs-5">{user?.nombre}</strong>
-                      </div>
+                    <div className="mb-5">
+                        <Link to="/registro" className="btn btn-success btn-lg">
+                            Crea tu cuenta gratis
+                        </Link>
                     </div>
 
-                    <div className="d-flex align-items-center mb-3 pb-3 border-bottom">
-                      <i className="bi bi-envelope-fill text-primary me-3" style={{ fontSize: '1.5rem' }}></i>
-                      <div>
-                        <small className="text-muted d-block">Email</small>
-                        <strong className="fs-5">{user?.email}</strong>
-                      </div>
+                    <div className="mb-2 fs-2 fw-bold">
+                        EVENTOS DESTACADOS
                     </div>
 
-                    <div className="d-flex align-items-center mb-3">
-                      <i className="bi bi-telephone-fill text-primary me-3" style={{ fontSize: '1.5rem' }}></i>
-                      <div>
-                        <small className="text-muted d-block">Teléfono</small>
-                        <strong className="fs-5">{user?.telefono}</strong>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="d-grid gap-2">
-                    <button 
-                      onClick={() => setIsEditing(true)}
-                      className="btn btn-primary btn-lg"
+                    <div
+                        id="eventsCarousel"
+                        className="carousel slide"
+                        data-bs-ride="carousel"
+                        style={{ height: '300px', maxWidth: '500px', margin: '0 auto', backgroundColor: '#000000ff' }}
                     >
-                      <i className="bi bi-pencil-fill me-2"></i>
-                      Editar Perfil
-                    </button>
-                  </div>
+                        {/* Indicadores (sin cambios) */}
+                        <div className="carousel-indicators">
+                            {events.map((event, index) => (
+                                <button
+                                    key={event.id}
+                                    type="button"
+                                    data-bs-target="#eventsCarousel"
+                                    data-bs-slide-to={index}
+                                    className={index === 0 ? 'active' : ''}
+                                    aria-current={index === 0 ? 'true' : 'false'}
+                                    aria-label={`Slide ${index + 1}`}
+                                ></button>
+                            ))}
+                        </div>
+
+                        {/* Contenedor de las imágenes */}
+                        <div className="carousel-inner rounded h-100"> {/* Añadimos h-100 para que ocupe toda la altura del padre */}
+                            {events.map((event, index) => (
+                                <div key={event.id} className={`carousel-item h-100 ${index === 0 ? 'active' : ''}`}>
+                                    <img
+                                        src={event.image}
+                                        // 2. AJUSTE DE IMAGEN: Añadimos 'object-fit-contain'
+                                        className="d-block w-100 h-100 object-fit-contain"
+                                        alt={event.title}
+                                    />
+
+                                    <div
+                                        className="carousel-caption d-none d-md-block "
+                                        style={{ top: 0, bottom: 'auto', paddingTop: '1.25rem' }}
+                                    >
+
+                                        <h5 className='bg-light bg-opacity-75' >
+                                            {event.title}
+                                        </h5>
+                                    </div>
+                                </div>
+
+                            ))}
+
+                        </div>
+                        <button className="carousel-control-prev" type="button" data-bs-target="#eventsCarousel" data-bs-slide="prev">
+                            <span className="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span className="visually-hidden">Previous</span>
+                        </button>
+                        <button className="carousel-control-next" type="button" data-bs-target="#eventsCarousel" data-bs-slide="next">
+                            <span className="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span className="visually-hidden">Next</span>
+                        </button>
+                    </div>
+                    <div className="row g-4 py-4">
+                        <div className="col-md-4">
+                            <div className="card h-100">
+                                <div className="card-body">
+                                    <h5 className="card-title">Eventos</h5>
+                                    <p className="card-text">Explora nuestra selección de eventos destacados.</p>
+                                    <Link to="/eventos" className="btn btn-primary">Ver Eventos</Link>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="col-md-4">
+                            <div className="card h-100">
+                                <div className="card-body">
+                                    <h5 className="card-title">Próximamente</h5>
+                                    <p className="card-text">Descubre los eventos que están por venir.</p>
+                                    <button className="btn btn-secondary" disabled>Muy Pronto</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="col-md-4">
+                            <div className="card h-100">
+                                <div className="card-body">
+                                    <h5 className="card-title">Mis Tickets</h5>
+                                    <p className="card-text">Gestiona tus entradas y reservas.</p>
+                                    <Link to="/login" className="btn btn-primary">Ver mis Tickets</Link>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="profile-form">
-                  <div className="mb-4">
-                    <label htmlFor="nombre" className="form-label">
-                      <i className="bi bi-person-fill me-2"></i>Nombre
-                    </label>
-                    <input
-                      type="text"
-                      className="form-control form-control-lg"
-                      id="nombre"
-                      name="nombre"
-                      value={formData.nombre}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-                  
-                  <div className="mb-4">
-                    <label htmlFor="email" className="form-label">
-                      <i className="bi bi-envelope-fill me-2"></i>Email
-                    </label>
-                    <input
-                      type="email"
-                      className="form-control form-control-lg"
-                      id="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-                  
-                  <div className="mb-4">
-                    <label htmlFor="telefono" className="form-label">
-                      <i className="bi bi-telephone-fill me-2"></i>Teléfono
-                    </label>
-                    <input
-                      type="tel"
-                      className="form-control form-control-lg"
-                      id="telefono"
-                      name="telefono"
-                      value={formData.telefono}
-                      onChange={handleChange}
-                    />
-                  </div>
-                  
-                  <div className="d-grid gap-2">
-                    <button type="submit" className="btn btn-success btn-lg">
-                      <i className="bi bi-check-circle-fill me-2"></i>
-                      Guardar Cambios
-                    </button>
-                    <button 
-                      type="button" 
-                      onClick={() => setIsEditing(false)}
-                      className="btn btn-outline-secondary btn-lg"
-                    >
-                      <i className="bi bi-x-circle-fill me-2"></i>
-                      Cancelar
-                    </button>
-                  </div>
-                </form>
-              )}
             </div>
-
-            <div className="card-footer bg-light text-center py-3">
-              <small className="text-muted">
-                <i className="bi bi-shield-check me-2"></i>
-                Tus datos están protegidos y seguros
-              </small>
-            </div>
-          </div>
         </div>
-      </div>
-    </div>
-  );
+    );
 };
 
-export default UserProfile;
+export default Home;
