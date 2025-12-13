@@ -1,159 +1,155 @@
-
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import Swal from 'sweetalert2';
+import { useAuth } from './AuthContext';
 
-const Login = ({ onLogin }) => {
-    const [formData, setFormData] = useState({ rut: '', password: '' });
-    const [errors, setErrors] = useState({});
-    const navigate = useNavigate();
+const UserProfile = () => {
+  const { user, updateUser } = useAuth();
+  const [isEditing, setIsEditing] = useState(false);
+  const [formData, setFormData] = useState({
+    nombre: user?.nombre || '',
+    email: user?.email || '',
+    telefono: user?.telefono || '',
+  });
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
-        if (errors[name]) {
-            setErrors(prev => ({ ...prev, [name]: null }));
-        }
-    };
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+  };
 
-    const validateForm = () => {
-        let newErrors = {};
-        const rutRegex = /^\d{1,2}\.\d{3}\.\d{3}[-][0-9kK]{1}$/;
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    updateUser(formData);
+    setIsEditing(false);
+    alert('Perfil actualizado exitosamente');
+  };
 
-        /**
-         * Ya no validamos rut. Ahora entramos por mail 
-         */
-        /*
-        if (!formData.rut.trim()) {
-            newErrors.rut = 'El RUT es obligatorio.';
-        } else if (!rutRegex.test(formData.rut.trim())) {
-            newErrors.rut = 'Formato de RUT inválido (ej: 12.345.678-9).';
-        } */
-
-        if (!formData.email.trim()) {
-            newErrors.email = 'El email es obligatorio'; 
-        } else if (!/\S+@\S+\.\S+/.test(formData.email.trim())) {
-            newErrors.email = 'Formato de email inválido';
-        }
-
-        if (!formData.password.trim()) {
-            newErrors.password = 'La contraseña es obligatoria.';
-
-        } else if (formData.password.length < 6) {
-            newErrors.password = 'La contraseña debe tener al menos 6 caracteres.';
-        }
-
-
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (validateForm()) {
-            /**
-             * Simulación entrega anterior 
-             */
-            /*console.log('Login simulado exitoso con:', formData);
-            onLogin(); // Llama a la función de App.jsx para cambiar el estado global
-            Swal.fire({
-                icon: 'success',
-                title: '¡Ingreso Exitoso!',
-                timer: 1500,
-                showConfirmButton: false
-            }).then(() => {
-                navigate('/'); */
-
-                try{
-                    const response =  await fetch("http://localhost:8081/api/usuarios/login", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json"},
-                        body: JSON.stringify({ 
-                            email: formData.email, 
-                            password: formData.password })
-                    });
-
-                    const data = await response.json(); 
-
-                    if (!response.ok) {
-                        throw new Error(data.error || "Error al iniciar sesión");
-                    }
-
-                    //Guardar token
-                    localStorage.setItem("token", data.token); 
-
-                    //Guardar usuario opcional (mostrar nombre)
-                    localStorage.setItem("usuario", JSON.stringify(data)); 
-
-                    Swal.fire({
-                        icon: "success", 
-                        title: "¡Bienvenido!",
-                        text: "Inicio de sesión exitoso."
-                    });
-
-                    onLogin();  // -> Marca isLoggedIn = true en App.js
-                    navigate('/');
-                
-                } catch (error) {
-                    Swal.fire({
-                        icon: "error",
-                        title: "Error", 
-                        text: error.message
-                    });
-                }
-            
-        } else {
-            Swal.fire({
-                icon: 'error',
-                title: 'Error de Validación',
-                text: 'Por favor, revisa los campos.'
-            });
-        }
-    };
-
-    return (
-        <div className="container mt-5">
-            <div className="row justify-content-center">
-                <div className="col-md-6">
-                    <div className="card shadow-sm p-4">
-                        <h2 className="text-center mb-4">Iniciar Sesión</h2>
-                        <form onSubmit={handleSubmit} noValidate>
-                            <div className="mb-3">
-                                <label htmlFor="email" className="form-label">Email</label>
-                                <input
-                                    type="email"
-                                    className={`form-control ${errors.email ? 'is-invalid' : ''}`}
-                                    id="email"
-                                    name="email"
-                                    placeholder="correo@example.com"
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                />
-                                {errors.email && <div className="invalid-feedback">{errors.email}</div>}
-                            </div>
-                            <div className="mb-3">
-                                <label htmlFor="password" className="form-label">Contraseña</label>
-                                <input
-                                    type="password"
-                                    className={`form-control ${errors.password ? 'is-invalid' : ''}`}
-                                    id="password"
-                                    name="password"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                />
-                                {errors.password && <div className="invalid-feedback">{errors.password}</div>}
-                            </div>
-                            <div className="d-grid gap-2">
-                                <button type="submit" className="btn btn-primary">Ingresar</button>
-                                <Link to="/registro" className="btn btn-outline-secondary">
-                                    ¿No tienes cuenta? Regístrate
-                                </Link>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+  return (
+    <div className="container py-5">
+      <div className="row justify-content-center">
+        <div className="col-md-8 col-lg-6">
+          <div className="card shadow-lg border-0">
+            <div className="card-header bg-primary text-white text-center py-4">
+              <div className="mb-3">
+                <i className="bi bi-person-circle" style={{ fontSize: '4rem' }}></i>
+              </div>
+              <h2 className="mb-0">Mi Perfil</h2>
             </div>
+            
+            <div className="card-body p-4">
+              {!isEditing ? (
+                <div className="profile-info">
+                  <div className="mb-4">
+                    <div className="d-flex align-items-center mb-3 pb-3 border-bottom">
+                      <i className="bi bi-person-fill text-primary me-3" style={{ fontSize: '1.5rem' }}></i>
+                      <div>
+                        <small className="text-muted d-block">Nombre</small>
+                        <strong className="fs-5">{user?.nombre}</strong>
+                      </div>
+                    </div>
+
+                    <div className="d-flex align-items-center mb-3 pb-3 border-bottom">
+                      <i className="bi bi-envelope-fill text-primary me-3" style={{ fontSize: '1.5rem' }}></i>
+                      <div>
+                        <small className="text-muted d-block">Email</small>
+                        <strong className="fs-5">{user?.email}</strong>
+                      </div>
+                    </div>
+
+                    <div className="d-flex align-items-center mb-3">
+                      <i className="bi bi-telephone-fill text-primary me-3" style={{ fontSize: '1.5rem' }}></i>
+                      <div>
+                        <small className="text-muted d-block">Teléfono</small>
+                        <strong className="fs-5">{user?.telefono}</strong>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="d-grid gap-2">
+                    <button 
+                      onClick={() => setIsEditing(true)}
+                      className="btn btn-primary btn-lg"
+                    >
+                      <i className="bi bi-pencil-fill me-2"></i>
+                      Editar Perfil
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="profile-form">
+                  <div className="mb-4">
+                    <label htmlFor="nombre" className="form-label">
+                      <i className="bi bi-person-fill me-2"></i>Nombre
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control form-control-lg"
+                      id="nombre"
+                      name="nombre"
+                      value={formData.nombre}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                  
+                  <div className="mb-4">
+                    <label htmlFor="email" className="form-label">
+                      <i className="bi bi-envelope-fill me-2"></i>Email
+                    </label>
+                    <input
+                      type="email"
+                      className="form-control form-control-lg"
+                      id="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                  
+                  <div className="mb-4">
+                    <label htmlFor="telefono" className="form-label">
+                      <i className="bi bi-telephone-fill me-2"></i>Teléfono
+                    </label>
+                    <input
+                      type="tel"
+                      className="form-control form-control-lg"
+                      id="telefono"
+                      name="telefono"
+                      value={formData.telefono}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  
+                  <div className="d-grid gap-2">
+                    <button type="submit" className="btn btn-success btn-lg">
+                      <i className="bi bi-check-circle-fill me-2"></i>
+                      Guardar Cambios
+                    </button>
+                    <button 
+                      type="button" 
+                      onClick={() => setIsEditing(false)}
+                      className="btn btn-outline-secondary btn-lg"
+                    >
+                      <i className="bi bi-x-circle-fill me-2"></i>
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+
+            <div className="card-footer bg-light text-center py-3">
+              <small className="text-muted">
+                <i className="bi bi-shield-check me-2"></i>
+                Tus datos están protegidos y seguros
+              </small>
+            </div>
+          </div>
         </div>
-    );
-}
-export default Login;
+      </div>
+    </div>
+  );
+};
+
+export default UserProfile;
